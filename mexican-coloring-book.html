@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>🌮 Mexican Food Coloring Book!</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    :root {
+      --shadow: 4px 4px 0 #222;
+      --border: 3px solid #222;
+      --radius: 16px;
+      --font: 'Comic Sans MS', 'Chalkboard SE', 'Arial Rounded MT Bold', cursive;
+    }
+
+    body {
+      font-family: var(--font);
+      background: #fffbf0;
+      background-image:
+        radial-gradient(ellipse at 15% 20%, rgba(255,107,53,0.12) 0%, transparent 55%),
+        radial-gradient(ellipse at 85% 75%, rgba(107,203,119,0.12) 0%, transparent 55%),
+        radial-gradient(ellipse at 50% 50%, rgba(255,215,0,0.08) 0%, transparent 70%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 10px 20px;
+      gap: 10px;
+      overflow-x: hidden;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      text-align: center;
+      padding: 6px 0 2px;
+    }
+    .title {
+      font-size: clamp(1.5rem, 6vw, 2.6rem);
+      color: #FF5722;
+      text-shadow:
+        3px 3px 0 #FFD600,
+        5px 5px 0 rgba(0,0,0,0.10);
+      animation: titleWiggle 2.5s ease-in-out infinite;
+      display: block;
+      line-height: 1.1;
+    }
+    .subtitle {
+      font-size: clamp(0.72rem, 2.5vw, 0.95rem);
+      color: #78716c;
+      margin-top: 4px;
+    }
+    @keyframes titleWiggle {
+      0%,100% { transform: rotate(-1.5deg) scale(1); }
+      50%      { transform: rotate(1.5deg)  scale(1.02); }
+    }
+
+    /* ── FOOD BUTTONS ── */
+    .food-selector {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .food-btn {
+      background: white;
+      border: var(--border);
+      border-radius: 14px;
+      padding: 8px 15px;
+      font-size: clamp(0.82rem, 3vw, 1rem);
+      font-family: var(--font);
+      cursor: pointer;
+      box-shadow: 3px 3px 0 #222;
+      transition: transform .1s, box-shadow .1s, background .1s;
+      user-select: none;
+      color: #222;
+    }
+    .food-btn:active, .food-btn.active {
+      transform: translate(2px,2px);
+      box-shadow: 1px 1px 0 #222;
+      background: #FFD600;
+    }
+
+    /* ── SVG CANVAS ── */
+    .canvas-wrap {
+      background: white;
+      border: 4px solid #222;
+      border-radius: 20px;
+      box-shadow: 5px 5px 0 #222;
+      padding: 10px;
+      width: min(100%, 480px);
+    }
+    #svgCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    .colorable {
+      cursor: pointer;
+      pointer-events: all;
+      transition: filter .12s;
+    }
+    .colorable:hover {
+      filter: brightness(0.88);
+    }
+
+    /* ── PALETTE ── */
+    .palette-wrap {
+      background: white;
+      border: var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 10px 12px;
+      width: min(100%, 480px);
+    }
+    .palette-label {
+      font-size: 0.78rem;
+      color: #78716c;
+      text-align: center;
+      margin-bottom: 7px;
+    }
+    .palette-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 6px;
+    }
+    .swatch {
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 2.5px solid #333;
+      cursor: pointer;
+      transition: transform .12s;
+      position: relative;
+    }
+    .swatch.selected {
+      transform: scale(1.28);
+      box-shadow: 0 0 0 3px white, 0 0 0 5px #222;
+      z-index: 2;
+    }
+    .swatch.selected::after {
+      content: '✓';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: rgba(0,0,0,0.55);
+      border-radius: 50%;
+    }
+    .swatch:active { transform: scale(0.88); }
+
+    /* ── BUTTONS ── */
+    .btn-row {
+      display: flex;
+      gap: 7px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn {
+      padding: 10px 18px;
+      font-size: clamp(0.82rem, 3vw, 0.94rem);
+      font-family: var(--font);
+      border: var(--border);
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 3px 3px 0 #222;
+      transition: transform .1s, box-shadow .1s;
+      user-select: none;
+    }
+    .btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 #222; }
+    .btn-undo  { background: #60a5fa; color: #111; }
+    .btn-clear { background: #f87171; color: white; }
+    .btn-png   { background: #34d399; color: white; }
+    .btn-jpg   { background: #fbbf24; color: #111; }
+
+    /* ── CONFETTI ── */
+    .confetti-piece {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      border-radius: 2px;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+      80%  { opacity: 1; }
+      100% { transform: translateY(105vh) rotate(900deg); opacity: 0; }
+    }
+    .pop-emoji {
+      position: fixed;
+      font-size: 2.2rem;
+      pointer-events: none;
+      z-index: 9999;
+      animation: popEmoji .85s ease-out forwards;
+    }
+    @keyframes popEmoji {
+      0%   { transform: translate(-50%,-50%) scale(0) rotate(-15deg); opacity: 1; }
+      55%  { transform: translate(-50%,-50%) scale(1.5) rotate(8deg);  opacity: 1; }
+      100% { transform: translate(-50%,-120%) scale(0.6) rotate(0deg); opacity: 0; }
+    }
+    @keyframes colorPop {
+      0%,100% { filter: none; }
+      40%     { filter: brightness(1.55) saturate(1.6); }
+    }
+    .color-pop { animation: colorPop .28s ease; }
+    @keyframes shakeIt {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-7px) rotate(-1deg); }
+      40%     { transform: translateX(7px) rotate(1deg); }
+      60%     { transform: translateX(-4px); }
+      80%     { transform: translateX(4px); }
+    }
+
+    @media (max-width: 360px) {
+      .palette-grid { gap: 4px; }
+      .btn { padding: 9px 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <span class="title">🌮 Mexican Food Coloring! 🎨</span>
+  <p class="subtitle">Pick a food → choose a color → tap to color!</p>
+</div>
+
+<div class="food-selector" id="foodSelector">
+  <button class="food-btn active" data-food="taco">🌮 Taco</button>
+  <button class="food-btn" data-food="burrito">🌯 Burrito</button>
+  <button class="food-btn" data-food="nachos">🧀 Nachos</button>
+  <button class="food-btn" data-food="churros">🍫 Churros</button>
+</div>
+
+<div class="canvas-wrap" id="canvasWrap">
+  <svg id="svgCanvas" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
+
+<div class="palette-wrap">
+  <div class="palette-label">🎨 Pick your color!</div>
+  <div class="palette-grid" id="paletteGrid"></div>
+</div>
+
+<div class="btn-row">
+  <button class="btn btn-undo"  id="undoBtn">↩️ Undo</button>
+  <button class="btn btn-clear" id="clearBtn">🗑️ Clear</button>
+  <button class="btn btn-png"   id="pngBtn">💾 PNG</button>
+  <button class="btn btn-jpg"   id="jpgBtn">📸 JPEG</button>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  COLORS
+// ═══════════════════════════════════════════════════
+const COLORS = [
+  { hex:'#EF4444', name:'Red'       },
+  { hex:'#F97316', name:'Orange'    },
+  { hex:'#EAB308', name:'Yellow'    },
+  { hex:'#22C55E', name:'Green'     },
+  { hex:'#3B82F6', name:'Blue'      },
+  { hex:'#8B5CF6', name:'Purple'    },
+  { hex:'#EC4899', name:'Pink'      },
+  { hex:'#92400E', name:'Brown'     },
+  { hex:'#FFFFFF', name:'White'     },
+  { hex:'#1F2937', name:'Black'     },
+  { hex:'#86EFAC', name:'Mint'      },
+  { hex:'#FCA5A5', name:'Salmon'    },
+  { hex:'#DEB887', name:'Tan'       },
+  { hex:'#FEFCE8', name:'Cream'     },
+  { hex:'#06B6D4', name:'Teal'      },
+  { hex:'#F0ABFC', name:'Lavender'  },
+];
+
+// ═══════════════════════════════════════════════════
+//  FOOD SVG DEFINITIONS
+// ═══════════════════════════════════════════════════
+const FOODS = {
+
+  // ─── TACO ───────────────────────────────────────
+  taco: {
+    viewBox: '0 0 400 300',
+    content: `
+      <!-- Drop shadow -->
+      <ellipse cx="200" cy="290" rx="148" ry="9" fill="#ddd"/>
+
+      <!-- SHELL LEFT HALF -->
+      <path class="colorable" id="shell-l"
+        d="M 62 185
+           C 50 225, 90 278, 200 283
+           L 200 260
+           C 108 256, 80 215, 82 188 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="3.2" stroke-linejoin="round"/>
+
+      <!-- SHELL RIGHT HALF -->
+      <path class="colorable" id="shell-r"
+        d="M 338 185
+           C 350 225, 310 278, 200 283
+           L 200 260
+           C 292 256, 320 215, 318 188 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="3.2" stroke-linejoin="round"/>
+
+      <!-- MEAT FILLING -->
+      <path class="colorable" id="taco-meat"
+        d="M 90 188
+           Q 145 205, 200 207
+           Q 255 205, 310 188
+           Q 295 225, 200 228
+           Q 105 225, 90 188 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.5"/>
+      <!-- meat texture -->
+      <circle cx="148" cy="208" r="4.5" fill="#ccc" stroke="#bbb" stroke-width="1"/>
+      <circle cx="200" cy="213" r="4.5" fill="#ccc" stroke="#bbb" stroke-width="1"/>
+      <circle cx="252" cy="208" r="4.5" fill="#ccc" stroke="#bbb" stroke-width="1"/>
+
+      <!-- CHEESE (zigzag strips) -->
+      <path class="colorable" id="taco-cheese"
+        d="M 95 180
+           L 110 163, 126 178, 142 160, 158 176,
+             174 158, 190 174, 206 156, 222 172,
+             238 155, 254 171, 270 158, 286 174,
+             302 161, 315 178
+           Q 260 193, 200 195
+           Q 140 193, 95 180 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.2"/>
+
+      <!-- LETTUCE (wavy) -->
+      <path class="colorable" id="taco-lettuce"
+        d="M 70 172
+           Q 86 150, 104 168
+           Q 120 146, 138 164
+           Q 154 142, 172 160
+           Q 188 138, 204 156
+           Q 220 138, 238 156
+           Q 254 140, 272 158
+           Q 288 142, 306 160
+           Q 322 146, 332 166
+           L 332 178
+           Q 200 190, 70 182 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.5"/>
+
+      <!-- TOMATOES -->
+      <ellipse class="colorable" id="taco-tom1" cx="128" cy="148" rx="23" ry="15" fill="white" stroke="#1a1a1a" stroke-width="2.2"/>
+      <line x1="116" y1="148" x2="140" y2="148" stroke="#ccc" stroke-width="1.2"/>
+      <line x1="128" y1="136" x2="128" y2="160" stroke="#ccc" stroke-width="1.2"/>
+
+      <ellipse class="colorable" id="taco-tom2" cx="200" cy="142" rx="23" ry="15" fill="white" stroke="#1a1a1a" stroke-width="2.2"/>
+      <line x1="188" y1="142" x2="212" y2="142" stroke="#ccc" stroke-width="1.2"/>
+      <line x1="200" y1="130" x2="200" y2="154" stroke="#ccc" stroke-width="1.2"/>
+
+      <ellipse class="colorable" id="taco-tom3" cx="272" cy="148" rx="23" ry="15" fill="white" stroke="#1a1a1a" stroke-width="2.2"/>
+      <line x1="260" y1="148" x2="284" y2="148" stroke="#ccc" stroke-width="1.2"/>
+      <line x1="272" y1="136" x2="272" y2="160" stroke="#ccc" stroke-width="1.2"/>
+
+      <!-- SOUR CREAM dollop -->
+      <path class="colorable" id="taco-cream"
+        d="M 180 122
+           Q 192 102, 200 100
+           Q 208 102, 220 122
+           Q 216 140, 200 143
+           Q 184 140, 180 122 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2"/>
+
+      <!-- Top shell opening outline -->
+      <path d="M 62 185 Q 130 170, 200 177 Q 270 170, 338 185"
+        fill="none" stroke="#1a1a1a" stroke-width="3.2"/>
+    `
+  },
+
+  // ─── BURRITO ────────────────────────────────────
+  burrito: {
+    viewBox: '0 0 400 300',
+    content: `
+      <!-- Shadow -->
+      <ellipse cx="200" cy="290" rx="138" ry="8" fill="#ddd"/>
+
+      <!-- TORTILLA BODY -->
+      <path class="colorable" id="bur-body"
+        d="M 52 102
+           C 52 55, 348 55, 348 102
+           L 348 218
+           C 348 262, 52 262, 52 218 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="3.5"/>
+
+      <!-- TOP FOLD -->
+      <path class="colorable" id="bur-top"
+        d="M 52 102
+           C 52 74, 348 74, 348 102
+           Q 295 127, 200 130
+           Q 105 127, 52 102 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.8"/>
+      <path d="M 78 104 Q 200 124, 322 104" stroke="#ddd" stroke-width="1.5" fill="none"/>
+
+      <!-- RICE LAYER -->
+      <path class="colorable" id="bur-rice"
+        d="M 80 132
+           Q 200 153, 320 132
+           Q 320 163, 200 167
+           Q 80 163, 80 132 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.2"/>
+      <!-- rice grains -->
+      <ellipse cx="132" cy="147" rx="8" ry="4.5" fill="#eee" stroke="#ccc" stroke-width="1"/>
+      <ellipse cx="162" cy="151" rx="8" ry="4.5" fill="#eee" stroke="#ccc" stroke-width="1"/>
+      <ellipse cx="192" cy="153" rx="8" ry="4.5" fill="#eee" stroke="#ccc" stroke-width="1"/>
+      <ellipse cx="222" cy="151" rx="8" ry="4.5" fill="#eee" stroke="#ccc" stroke-width="1"/>
+      <ellipse cx="252" cy="147" rx="8" ry="4.5" fill="#eee" stroke="#ccc" stroke-width="1"/>
+      <ellipse cx="280" cy="151" rx="8" ry="4.5" fill="#eee" stroke="#ccc" stroke-width="1"/>
+
+      <!-- BEANS LAYER -->
+      <path class="colorable" id="bur-beans"
+        d="M 76 167
+           Q 200 185, 324 167
+           Q 324 200, 200 204
+           Q 76 200, 76 167 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.2"/>
+      <ellipse class="colorable" id="bn1" cx="133" cy="182" rx="14" ry="9" fill="white" stroke="#1a1a1a" stroke-width="1.8"/>
+      <ellipse class="colorable" id="bn2" cx="166" cy="186" rx="14" ry="9" fill="white" stroke="#1a1a1a" stroke-width="1.8"/>
+      <ellipse class="colorable" id="bn3" cx="200" cy="187" rx="14" ry="9" fill="white" stroke="#1a1a1a" stroke-width="1.8"/>
+      <ellipse class="colorable" id="bn4" cx="234" cy="186" rx="14" ry="9" fill="white" stroke="#1a1a1a" stroke-width="1.8"/>
+      <ellipse class="colorable" id="bn5" cx="267" cy="182" rx="14" ry="9" fill="white" stroke="#1a1a1a" stroke-width="1.8"/>
+
+      <!-- GUACAMOLE LAYER -->
+      <path class="colorable" id="bur-guac"
+        d="M 76 204
+           Q 200 220, 324 204
+           Q 305 238, 200 242
+           Q 95 238, 76 204 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.2"/>
+      <circle cx="152" cy="220" r="6" fill="none" stroke="#ccc" stroke-width="1.5"/>
+      <circle cx="200" cy="224" r="6" fill="none" stroke="#ccc" stroke-width="1.5"/>
+      <circle cx="248" cy="220" r="6" fill="none" stroke="#ccc" stroke-width="1.5"/>
+
+      <!-- BOTTOM FOLD -->
+      <path class="colorable" id="bur-btm"
+        d="M 78 242
+           Q 200 256, 322 242
+           Q 322 260, 200 262
+           Q 78 260, 78 242 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.2"/>
+
+      <!-- Side seam dashes -->
+      <path d="M 52 108 Q 46 162, 52 218" stroke="#bbb" stroke-width="1.5" stroke-dasharray="6,5" fill="none"/>
+      <path d="M 348 108 Q 354 162, 348 218" stroke="#bbb" stroke-width="1.5" stroke-dasharray="6,5" fill="none"/>
+    `
+  },
+
+  // ─── NACHOS ─────────────────────────────────────
+  nachos: {
+    viewBox: '0 0 400 300',
+    content: `
+      <!-- Shadow -->
+      <ellipse cx="200" cy="294" rx="165" ry="7" fill="#ddd"/>
+
+      <!-- SERVING BASKET -->
+      <path class="colorable" id="basket"
+        d="M 28 282
+           Q 28 294, 200 296
+           Q 372 294, 372 282
+           L 340 162
+           Q 200 172, 60 162 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="3"/>
+      <!-- basket weave lines -->
+      <path d="M 46 208 Q 200 219, 354 208" stroke="#ddd" stroke-width="1.5" fill="none"/>
+      <path d="M 36 238 Q 200 250, 364 238" stroke="#ddd" stroke-width="1.5" fill="none"/>
+      <path d="M 30 265 Q 200 278, 370 265" stroke="#ddd" stroke-width="1.5" fill="none"/>
+      <line x1="90" y1="164" x2="56" y2="294" stroke="#ddd" stroke-width="1.5"/>
+      <line x1="140" y1="164" x2="110" y2="295" stroke="#ddd" stroke-width="1.5"/>
+      <line x1="190" y1="165" x2="165" y2="296" stroke="#ddd" stroke-width="1.5"/>
+      <line x1="240" y1="165" x2="240" y2="296" stroke="#ddd" stroke-width="1.5"/>
+      <line x1="290" y1="164" x2="310" y2="295" stroke="#ddd" stroke-width="1.5"/>
+      <line x1="338" y1="164" x2="360" y2="294" stroke="#ddd" stroke-width="1.5"/>
+
+      <!-- BOTTOM ROW CHIPS -->
+      <polygon class="colorable" id="ch1" points="54,170 116,170  85,112" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+      <polygon class="colorable" id="ch2" points="102,170 168,170 133,108" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+      <polygon class="colorable" id="ch3" points="154,170 225,170 188,104" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+      <polygon class="colorable" id="ch4" points="210,170 280,170 244,104" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+      <polygon class="colorable" id="ch5" points="264,170 332,170 296,110" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+      <polygon class="colorable" id="ch6" points="310,170 372,170 344,116" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+
+      <!-- MIDDLE ROW CHIPS -->
+      <polygon class="colorable" id="ch7"  points="80,144 148,144 114,88"  fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+      <polygon class="colorable" id="ch8"  points="136,140 210,140 172,80" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+      <polygon class="colorable" id="ch9"  points="196,140 268,140 232,80" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+      <polygon class="colorable" id="ch10" points="256,142 326,142 294,88" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+
+      <!-- TOP CHIPS -->
+      <polygon class="colorable" id="ch11" points="118,112 192,112 154,56" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+      <polygon class="colorable" id="ch12" points="178,110 252,110 216,54" fill="white" stroke="#1a1a1a" stroke-width="2.6"/>
+
+      <!-- CHEESE SAUCE BLOB -->
+      <path class="colorable" id="cheese-sauce"
+        d="M 124 162
+           Q 148 146, 178 157
+           Q 200 142, 224 156
+           Q 252 143, 276 160
+           Q 280 170, 266 174
+           Q 240 163, 215 172
+           Q 190 163, 162 172
+           Q 136 170, 124 162 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.2"/>
+
+      <!-- JALAPEÑO SLICES -->
+      <ellipse class="colorable" id="jal1" cx="152" cy="165" rx="14" ry="8" fill="white" stroke="#1a1a1a" stroke-width="2"/>
+      <ellipse class="colorable" id="jal2" cx="200" cy="169" rx="14" ry="8" fill="white" stroke="#1a1a1a" stroke-width="2"/>
+      <ellipse class="colorable" id="jal3" cx="250" cy="165" rx="14" ry="8" fill="white" stroke="#1a1a1a" stroke-width="2"/>
+      <!-- jalapeño seeds -->
+      <ellipse cx="152" cy="165" rx="4" ry="3" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+      <ellipse cx="200" cy="169" rx="4" ry="3" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+      <ellipse cx="250" cy="165" rx="4" ry="3" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+
+      <!-- SOUR CREAM DOLLOPS -->
+      <circle class="colorable" id="sc1" cx="110" cy="158" r="11" fill="white" stroke="#1a1a1a" stroke-width="2"/>
+      <circle class="colorable" id="sc2" cx="295" cy="158" r="11" fill="white" stroke="#1a1a1a" stroke-width="2"/>
+
+      <!-- Chip texture dots -->
+      <circle cx="85" cy="130" r="3" fill="#ddd" stroke="#bbb" stroke-width="0.8"/>
+      <circle cx="172" cy="98"  r="3" fill="#ddd" stroke="#bbb" stroke-width="0.8"/>
+      <circle cx="232" cy="98"  r="3" fill="#ddd" stroke="#bbb" stroke-width="0.8"/>
+      <circle cx="295" cy="104" r="3" fill="#ddd" stroke="#bbb" stroke-width="0.8"/>
+      <circle cx="153" cy="70"  r="3" fill="#ddd" stroke="#bbb" stroke-width="0.8"/>
+    `
+  },
+
+  // ─── CHURROS ────────────────────────────────────
+  churros: {
+    viewBox: '0 0 400 300',
+    content: `
+      <!-- Shadow -->
+      <ellipse cx="195" cy="292" rx="150" ry="8" fill="#ddd"/>
+
+      <!-- PLATE -->
+      <path class="colorable" id="plate"
+        d="M 38 268
+           C 38 286, 352 286, 352 268
+           C 352 250, 38 250, 38 268 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="3"/>
+      <path d="M 55 267 Q 195 278, 335 267" stroke="#ddd" stroke-width="1.5" fill="none"/>
+
+      <!-- CHURRO 1 (left, angled) -->
+      <path class="colorable" id="churro1"
+        d="M 68 258
+           C 65 250, 67 242, 70 235
+           L 118 70
+           C 121 62, 128 60, 133 64
+           C 138 68, 138 76, 135 84
+           L 86 250
+           C 88 257, 86 264, 80 266
+           C 74 268, 70 264, 68 258 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.5"/>
+      <!-- churro 1 ridges -->
+      <path d="M 77 235 Q 81 237, 86 235" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 87 208 Q 91 210, 96 208" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 97 181 Q 101 183, 106 181" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 107 154 Q 111 156, 116 154" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 117 127 Q 121 129, 126 127" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 127 100 Q 131 102, 136 100" stroke="#ccc" stroke-width="1.8" fill="none"/>
+
+      <!-- CHURRO 2 (center, straight) -->
+      <path class="colorable" id="churro2"
+        d="M 180 260
+           C 177 252, 179 244, 181 238
+           L 185 60
+           C 185 51, 192 48, 198 48
+           C 204 48, 211 51, 211 60
+           L 215 238
+           C 217 244, 219 252, 216 260
+           C 213 268, 206 268, 198 268
+           C 190 268, 182 268, 180 260 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.5"/>
+      <!-- churro 2 ridges -->
+      <path d="M 181 228 L 215 228" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 182 200 L 214 200" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 183 172 L 213 172" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 184 144 L 212 144" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 185 116 L 211 116" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 186 88  L 210 88"  stroke="#ccc" stroke-width="1.8" fill="none"/>
+
+      <!-- CHURRO 3 (right, angled other way) -->
+      <path class="colorable" id="churro3"
+        d="M 310 258
+           C 313 250, 311 242, 308 235
+           L 264 70
+           C 261 62, 254 60, 249 64
+           C 244 68, 244 76, 247 84
+           L 292 250
+           C 290 257, 292 264, 298 266
+           C 304 268, 310 264, 310 258 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.5"/>
+      <!-- churro 3 ridges -->
+      <path d="M 302 235 Q 298 237, 294 235" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 292 208 Q 288 210, 284 208" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 282 181 Q 278 183, 274 181" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 272 154 Q 268 156, 264 154" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 262 127 Q 258 129, 254 127" stroke="#ccc" stroke-width="1.8" fill="none"/>
+      <path d="M 252 100 Q 248 102, 244 100" stroke="#ccc" stroke-width="1.8" fill="none"/>
+
+      <!-- CHOCOLATE DIPPING CUP -->
+      <path class="colorable" id="choco-cup"
+        d="M 230 185 L 224 262
+           C 224 272, 264 272, 264 262
+           L 258 185 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="2.5"/>
+      <!-- Chocolate sauce inside cup -->
+      <path class="colorable" id="choco-sauce"
+        d="M 230 202 L 225 262
+           C 225 270, 263 270, 263 262
+           L 258 202 Z"
+        fill="white" stroke="#1a1a1a" stroke-width="1.5"/>
+      <!-- Cup handle -->
+      <path d="M 260 208 Q 286 208, 286 232 Q 286 256, 260 256"
+        stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <!-- Cup rim highlight -->
+      <path d="M 230 185 Q 244 192, 258 185" stroke="#1a1a1a" stroke-width="1.5" fill="none"/>
+
+      <!-- Cinnamon sugar dots -->
+      <circle cx="106" cy="148" r="3.5" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+      <circle cx="120" cy="120" r="3.5" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+      <circle cx="191" cy="136" r="3.5" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+      <circle cx="193" cy="108" r="3.5" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+      <circle cx="278" cy="145" r="3.5" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+      <circle cx="266" cy="117" r="3.5" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+    `
+  }
+};
+
+// ═══════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════
+let selectedColor = COLORS[0].hex;
+let currentFood   = 'taco';
+let undoStack     = [];
+const MAX_UNDO    = 40;
+
+// ═══════════════════════════════════════════════════
+//  BUILD PALETTE
+// ═══════════════════════════════════════════════════
+function buildPalette() {
+  const grid = document.getElementById('paletteGrid');
+  COLORS.forEach(({ hex, name }, i) => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch' + (i === 0 ? ' selected' : '');
+    sw.style.backgroundColor = hex;
+    sw.style.borderColor = (hex === '#FFFFFF' || hex === '#FEFCE8') ? '#bbb' : '#333';
+    sw.title = name;
+    sw.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('selected'));
+      sw.classList.add('selected');
+      selectedColor = hex;
+    });
+    grid.appendChild(sw);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+//  LOAD FOOD
+// ═══════════════════════════════════════════════════
+function loadFood(key) {
+  currentFood = key;
+  undoStack   = [];
+
+  const food = FOODS[key];
+  const svg  = document.getElementById('svgCanvas');
+  svg.setAttribute('viewBox', food.viewBox);
+  svg.innerHTML = food.content;
+
+  svg.querySelectorAll('.colorable').forEach(el => {
+    el.addEventListener('pointerdown', handleColor);
+  });
+
+  document.querySelectorAll('.food-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.food === key);
+  });
+}
+
+// ═══════════════════════════════════════════════════
+//  COLOR A REGION
+// ═══════════════════════════════════════════════════
+function handleColor(e) {
+  e.preventDefault();
+  const el       = e.currentTarget;
+  const prevFill = el.getAttribute('fill') ?? 'white';
+
+  undoStack.push({ id: el.id, prevFill });
+  if (undoStack.length > MAX_UNDO) undoStack.shift();
+
+  el.setAttribute('fill', selectedColor);
+
+  el.classList.add('color-pop');
+  el.addEventListener('animationend', () => el.classList.remove('color-pop'), { once: true });
+
+  if (Math.random() > 0.45) spawnConfetti(e.clientX, e.clientY);
+}
+
+// ═══════════════════════════════════════════════════
+//  UNDO
+// ═══════════════════════════════════════════════════
+document.getElementById('undoBtn').addEventListener('click', () => {
+  if (!undoStack.length) return;
+  const { id, prevFill } = undoStack.pop();
+  const el = document.getElementById(id);
+  if (el) el.setAttribute('fill', prevFill);
+});
+
+// ═══════════════════════════════════════════════════
+//  CLEAR
+// ═══════════════════════════════════════════════════
+document.getElementById('clearBtn').addEventListener('click', () => {
+  document.querySelectorAll('#svgCanvas .colorable').forEach(el => {
+    el.setAttribute('fill', 'white');
+  });
+  undoStack = [];
+
+  const wrap = document.getElementById('canvasWrap');
+  wrap.style.animation = 'none';
+  void wrap.offsetWidth;
+  wrap.style.animation = 'shakeIt .4s ease';
+  wrap.addEventListener('animationend', () => { wrap.style.animation = ''; }, { once: true });
+});
+
+// ═══════════════════════════════════════════════════
+//  DOWNLOAD
+// ═══════════════════════════════════════════════════
+function downloadImage(format) {
+  const svgEl = document.getElementById('svgCanvas');
+  const vb    = svgEl.viewBox.baseVal;
+  const W     = vb.width  || 400;
+  const H     = vb.height || 300;
+  const scale = 3;
+
+  // Make a clean copy of the SVG with explicit xmlns
+  const clone = svgEl.cloneNode(true);
+  clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  clone.setAttribute('width',  String(W));
+  clone.setAttribute('height', String(H));
+
+  const svgStr  = new XMLSerializer().serializeToString(clone);
+  const svgBlob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+  const svgUrl  = URL.createObjectURL(svgBlob);
+
+  const canvas = document.createElement('canvas');
+  canvas.width  = W * scale;
+  canvas.height = H * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const img = new Image();
+  img.onload = () => {
+    ctx.scale(scale, scale);
+    ctx.drawImage(img, 0, 0, W, H);
+    URL.revokeObjectURL(svgUrl);
+
+    const mime    = format === 'png' ? 'image/png' : 'image/jpeg';
+    const quality = format === 'jpeg' ? 0.95 : 1;
+    const dataUrl = canvas.toDataURL(mime, quality);
+
+    const a = document.createElement('a');
+    a.download = `my-${currentFood}.${format === 'jpeg' ? 'jpg' : 'png'}`;
+    a.href = dataUrl;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+
+    // 🎉 Celebration
+    const celebEmojis = ['🎉','⭐','🌟','✨','🎊','🌮','🎨'];
+    for (let i = 0; i < 6; i++) {
+      setTimeout(() => {
+        spawnEmoji(
+          celebEmojis[Math.floor(Math.random() * celebEmojis.length)],
+          15 + Math.random() * 70,
+          15 + Math.random() * 70
+        );
+      }, i * 130);
+    }
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(svgUrl);
+    alert('Download failed – try a different browser.');
+  };
+  img.src = svgUrl;
+}
+
+document.getElementById('pngBtn').addEventListener('click', () => downloadImage('png'));
+document.getElementById('jpgBtn').addEventListener('click', () => downloadImage('jpeg'));
+
+// ═══════════════════════════════════════════════════
+//  FOOD SELECTOR
+// ═══════════════════════════════════════════════════
+document.getElementById('foodSelector').addEventListener('click', e => {
+  const btn = e.target.closest('.food-btn');
+  if (btn) loadFood(btn.dataset.food);
+});
+
+// ═══════════════════════════════════════════════════
+//  CONFETTI
+// ═══════════════════════════════════════════════════
+const CONFETTI_COLORS = [
+  '#FF4444','#FFD700','#44DD44','#44AAFF',
+  '#FF69B4','#FF6B35','#A855F7','#06B6D4'
+];
+function spawnConfetti(x, y) {
+  for (let i = 0; i < 10; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left   = (x + (Math.random() - 0.5) * 80) + 'px';
+    el.style.top    = y + 'px';
+    el.style.width  = (7 + Math.random() * 9) + 'px';
+    el.style.height = (7 + Math.random() * 9) + 'px';
+    el.style.backgroundColor = CONFETTI_COLORS[Math.floor(Math.random() * CONFETTI_COLORS.length)];
+    el.style.borderRadius    = Math.random() > 0.4 ? '50%' : '2px';
+    el.style.animationDuration = (0.7 + Math.random() * 0.9) + 's';
+    el.style.animationDelay    = (Math.random() * 0.15) + 's';
+    document.body.appendChild(el);
+    el.addEventListener('animationend', () => el.remove());
+  }
+}
+function spawnEmoji(emoji, xPct, yPct) {
+  const el = document.createElement('div');
+  el.className   = 'pop-emoji';
+  el.textContent = emoji;
+  el.style.left  = xPct + 'vw';
+  el.style.top   = yPct + 'vh';
+  document.body.appendChild(el);
+  el.addEventListener('animationend', () => el.remove());
+}
+
+// Inject shake keyframe
+document.head.insertAdjacentHTML('beforeend', `
+  <style>
+    @keyframes shakeIt {
+      0%,100% { transform: translateX(0); }
+      20%     { transform: translateX(-7px) rotate(-1deg); }
+      40%     { transform: translateX(7px)  rotate(1deg);  }
+      60%     { transform: translateX(-4px); }
+      80%     { transform: translateX(4px);  }
+    }
+  </style>
+`);
+
+// ═══════════════════════════════════════════════════
+//  BOOT
+// ═══════════════════════════════════════════════════
+buildPalette();
+loadFood('taco');
+</script>
+
+</body>
+</html>
